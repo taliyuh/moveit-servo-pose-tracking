@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="A target pose goes in. A controller at 100 hertz compares it with the current pose from TF, computes a twist, limits it and sends it to MoveIt Servo, which turns it into joint velocities for the UR5. The measured pose closes the loop.">
+<defs><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#a3acb9"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#4285ff"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e5484d"/></marker><marker id="n" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1fa27a"/></marker></defs>
+<rect width="1200" height="440" rx="16" fill="#12151b"/>
+<rect x="30" y="70" width="170" height="80" rx="34" fill="none" stroke="#f2f4f7" stroke-width="2"/>
+<text x="115.0" y="105.0" font-size="17" fill="#f2f4f7" text-anchor="middle" font-weight="700" >Target pose</text>
+<text x="115.0" y="127.0" font-size="17" fill="#f2f4f7" text-anchor="middle" font-weight="700" >from your node</text>
+<path d="M200 110H256" fill="none" stroke="#a3acb9" stroke-width="2.2" marker-end="url(#g)"/>
+<rect x="260" y="60" width="200" height="100" rx="12" fill="#1d222b" stroke="#3a424f" stroke-width="1.5"/>
+<text x="360.0" y="80.0" font-size="13" fill="#a3acb9" text-anchor="middle" font-weight="700" >POSE ERROR</text>
+<text x="360.0" y="106.0" font-size="19" fill="#f2f4f7" text-anchor="middle" font-weight="700" >Where to go</text>
+<text x="360.0" y="128.0" font-size="15" fill="#a3acb9" text-anchor="middle" >target minus</text>
+<text x="360.0" y="149.0" font-size="15" fill="#a3acb9" text-anchor="middle" >current pose</text>
+<path d="M460 110H516" fill="none" stroke="#a3acb9" stroke-width="2.2" marker-end="url(#g)"/>
+<rect x="520" y="50" width="300" height="120" rx="12" fill="#18305c" stroke="#4285ff" stroke-width="2"/>
+<text x="670.0" y="80.0" font-size="13" fill="#9cc0ff" text-anchor="middle" font-weight="700" >P OR PID, 100 Hz</text>
+<text x="670.0" y="106.0" font-size="19" fill="#f2f4f7" text-anchor="middle" font-weight="700" >A velocity towards it</text>
+<text x="670.0" y="128.0" font-size="15" fill="#cfdcf5" text-anchor="middle" >linear and angular part arrive</text>
+<text x="670.0" y="149.0" font-size="15" fill="#cfdcf5" text-anchor="middle" >at the same moment</text>
+<path d="M820 110H876" fill="none" stroke="#a3acb9" stroke-width="2.2" marker-end="url(#g)"/>
+<rect x="880" y="60" width="290" height="100" rx="12" fill="#1d222b" stroke="#3a424f" stroke-width="1.5"/>
+<text x="1025.0" y="80.0" font-size="13" fill="#a3acb9" text-anchor="middle" font-weight="700" >LIMITS</text>
+<text x="1025.0" y="106.0" font-size="19" fill="#f2f4f7" text-anchor="middle" font-weight="700" >Make it safe to send</text>
+<text x="1025.0" y="128.0" font-size="15" fill="#a3acb9" text-anchor="middle" >speed, acceleration,</text>
+<text x="1025.0" y="149.0" font-size="15" fill="#a3acb9" text-anchor="middle" >singularity check</text>
+<path d="M1025 160V236" fill="none" stroke="#a3acb9" stroke-width="2.2" marker-end="url(#g)"/>
+<rect x="880" y="240" width="290" height="90" rx="12" fill="#1d222b" stroke="#3a424f" stroke-width="1.5"/>
+<text x="1025.0" y="265.5" font-size="13" fill="#a3acb9" text-anchor="middle" font-weight="700" >MOVEIT SERVO</text>
+<text x="1025.0" y="291.5" font-size="19" fill="#f2f4f7" text-anchor="middle" font-weight="700" >Twist → joint velocities</text>
+<text x="1025.0" y="313.5" font-size="15" fill="#a3acb9" text-anchor="middle" >forward_velocity_controller</text>
+<path d="M880 285H804" fill="none" stroke="#a3acb9" stroke-width="2.2" marker-end="url(#g)"/>
+<rect x="560" y="240" width="240" height="90" rx="12" fill="#1d222b" stroke="#3a424f" stroke-width="1.5"/>
+<text x="680.0" y="265.5" font-size="13" fill="#a3acb9" text-anchor="middle" font-weight="700" >ROBOT</text>
+<text x="680.0" y="291.5" font-size="19" fill="#f2f4f7" text-anchor="middle" font-weight="700" >UR5 + RG6</text>
+<text x="680.0" y="313.5" font-size="15" fill="#a3acb9" text-anchor="middle" >or Gazebo</text>
+<path d="M560 285H360V164" fill="none" stroke="#a3acb9" stroke-width="2.2" marker-end="url(#g)"/>
+<text x="440.0" y="274.0" font-size="15" fill="#a3acb9" text-anchor="middle" >TF: measured pose</text>
+<rect x="30" y="240" width="290" height="90" rx="12" fill="#3d1c20" stroke="#e5484d" stroke-width="2"/>
+<text x="175.0" y="265.5" font-size="13" fill="#ffb0b3" text-anchor="middle" font-weight="700" >WATCHDOG</text>
+<text x="175.0" y="291.5" font-size="19" fill="#f2f4f7" text-anchor="middle" font-weight="700" >Error growing? Servo fault?</text>
+<text x="175.0" y="313.5" font-size="15" fill="#f5d5d6" text-anchor="middle" >stop, and say why</text>
+<path d="M300 160V200H175V236" fill="none" stroke="#e5484d" stroke-width="2.2" marker-end="url(#r)" stroke-dasharray="6 5"/>
+<rect x="30" y="362" width="1140" height="50" rx="12" fill="#1d222b" stroke="#3a424f" stroke-width="1.5"/>
+<text x="600.0" y="392.5" font-size="15" fill="#a3acb9" text-anchor="middle" >IDLE → MOVING → IDLE when within tolerance   ·   PAUSED on request   ·   HALTED_ERROR on a fault   ·   DETOUR around a singularity (beta)</text>
+</svg>

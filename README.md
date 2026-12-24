@@ -1,165 +1,172 @@
-# MoveIt Servo Guide
+<div align="center">
 
-> **Why this package?** The `robot40_servo` package was created to provide a tailored launch configuration and a simplified Python API wrapper (`ServoClient`) for integrating the standard ROS 2 MoveIt Servo into the Robot40 architecture. It abstracts away the complex parameterization and properly handles controller conflicts between `move_group` and `servo_group`. It is intended to be used for dynamic, real-time control logic—such as visual servoing to track moving objects or closed-loop manipulation tasks—where standard motion planning would be too slow.
+# moveit-servo-pose-tracking
 
-## 1. Introduction
+**Give a robot arm a pose, and it goes there, correcting itself 100 times a second. Move the target, and it follows.**
 
-MoveIt Servo is a ROS 2 package for real-time, low-latency control of a robot arm. 
-MoveIt Servo offers an advantage over standard MoveIt in dynamic tasks, e.g., where objects in the workspace are constantly moving.
+[![Middleware](https://img.shields.io/badge/ROS_2-package-22314E)](https://docs.ros.org/)
+[![Control](https://img.shields.io/badge/MoveIt-Servo-1F6FEB)](https://moveit.picknik.ai/main/doc/examples/realtime_servo/realtime_servo_tutorial.html)
+[![Robot](https://img.shields.io/badge/UR5-%2B_RG6-D9772B)](https://www.universal-robots.com/)
+[![Simulator](https://img.shields.io/badge/Gazebo-supported-8A63D2)](https://gazebosim.org/)
 
-MoveIt Servo utilizes the `forward_velocity_controller` to execute robot movements.
+<img src="docs/media/hero.webp" width="100%" alt="A UR5 arm picks up a LEGO brick and places it, while the matching steps of the script light up beside the video">
 
-The recommended flow is to move the arm close to its taskspace with the standard `move_group` (macro-movements) and then to control it dynamically via the Servo interface (micro-movements).
+*A real UR5 runs [`scripts/lego1.py`](scripts/lego1.py). After the approach, every motion is just one target pose. Waits for the gripper are sped up.*
 
-## 2. Running Servo
+</div>
 
-In order to achieve the best results, launch both `move_group` and `servo_group`, either on the real robot or in Gazebo:
+MoveIt Servo takes **velocities**. Tasks think in **poses**. This package is the controller in between: it closes the loop on the
+measured pose, keeps the motion smooth, and stops when something is wrong.
+
+<img src="docs/media/numbers.svg" width="100%" alt="100 Hz pose controller on top of MoveIt Servo; 1 mm position tolerance, 0.005 rad in orientation; 1 call switches between planning and servoing, and back; 6 states including a halt when Servo reports a fault">
+
+<div align="center">
+
+[What it does](#what-it-does) · [How it works](#how-it-works) · [Safety](#how-it-stays-safe) · [Limits](#limits) · [Quick start](#quick-start)
+
+</div>
+
+---
+
+## What it does
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/sync.webp" width="100%" alt="The arm moves in Gazebo while position and orientation errors fall to zero together"></td>
+<td width="50%"><img src="docs/media/live-plots.webp" width="100%" alt="The real arm moves next to a laptop with live plots of the pose error"></td>
+</tr>
+<tr>
+<td><b>Arrives in one piece</b><br>Position and orientation reach the target at the same moment, after about 4 s here.</td>
+<td><b>Shows what it is doing</b><br>Live plots of target, pose and error, on the real arm.</td>
+</tr>
+</table>
+
+---
+
+## How it works
+
+<img src="docs/media/how-it-works.svg" width="100%" alt="A target pose goes in. A controller at 100 hertz compares it with the current pose from TF, computes a twist, limits it and sends it to MoveIt Servo, which turns it into joint velocities for the UR5. The measured pose closes the loop.">
+
+### Who decides what
+
+| Question | Answered by | Because |
+|---|---|---|
+| Where should the gripper be? | **your node** | a camera, a marker, a keyboard, a script |
+| How fast, in which direction? | **the pose controller** (P or PID) | it sees the error, 100 times a second |
+| How fast may that be? | the limits | 0.3 m/s and 1 rad/s, with smooth starts and stops |
+| Which joint velocities give that? | **MoveIt Servo** | it knows the arm's kinematics |
+
+### Two ways to move, one arm
+
+<img src="docs/media/handover.svg" width="100%" alt="move_group and Servo need different controllers. Calling set_state true deactivates the trajectory controller and activates the velocity controller; set_state false swaps them back.">
+
+### How it stays safe
+
+| If … | the robot … |
+|---|---|
+| the error grows for more than 20 cycles instead of shrinking | stops: something is pushing it, or a frame is wrong |
+| Servo reports a singularity, a collision or a joint limit | stops with an error state, and says so |
+| the target is lost for a moment | can be paused in place with `pause(True)` and resumed |
+| it halts | sends zero velocity several times, so one lost message does not matter |
+
+---
+
+## Limits
+
+- **Servo's collision checking is off** in this configuration. Plan the big moves with `move_group`, and servo close to the target.
+- **Avoiding singularities is in beta.** Stopping before them works; going around them is experimental.
+- **Turn it off when you are done.** While servoing is on, `move_group` cannot move the arm.
+- **It belongs to a workspace.** Robot description and MoveIt configuration come from the Robot40 packages; for another arm, change the frames and controllers in the configuration.
+
+---
+
+## Quick start
+
 ```bash
 ros2 launch robot40_right_ur5_moveit_config move_group.launch.py
+```
+
+```bash
 ros2 launch robot40_servo servo.launch.py
 ```
 
-The core node subscribes to `/servo_pose_interface/target_pose`, expecting standard `geometry_msgs.msg.PoseStamped` messages.
+Then, in your node:
 
-To ensure that both groups run without conflicts, the Servo controller is disabled by default. To interact with it seamlessly, use the provided `ServoClient` API wrapper from `core_control.py` in your application scripts.
-
-## 3. Client API (`ServoClient`)
-
-Import the client into your custom ROS 2 Python Node and initialize it by passing the `Node` instance (e.g., `self`) as an argument:
 ```python
 from robot40_servo.core_control import ServoClient
-from rclpy.node import Node
 
-class MyRobotTaskNode(Node):
-    def __init__(self):
-        super().__init__('my_robot_task_node')
-        # Initialize the client, passing this Node instance
-        self.servo = ServoClient(self)
-```
-*Note: Make sure to declare `robot40_servo` as a dependency in your package's `package.xml`.*
-Available functions:
+self.servo = ServoClient(self)      # self is your rclpy Node
 
-- `set_state(enable: bool)` - Safely activates or deactivates the Servo controller.
-  You MUST call `self.servo.set_state(True)` before executing any servo movements, and `self.servo.set_state(False)` immediately when finished. Failure to deactivate the servo state will block standard `move_group` from executing any normal motion plans!
-
-- `pause(pause: bool)` - Pauses Servo, allowing for quick resuming. Usecase: When an object is obscured from the camera for a quick moment, pause the Servo to freeze the arm in place, then resume the movement instead of completely shutting down the hardware controller.
-
-- `move_to_pose(pose: Pose, tolerance: float, timeout: float)` - Automatically formats and publishes the target pose to the Servo interface, and blocks until the robot reaches the target within the specified tolerance.
-
-## 4. Package Structure
-
-To ensure a clean and maintainable architecture, the `robot40_servo` package is structured as follows:
-
-- `robot40_servo/` - Contains the core API (`core_control.py`), lifecycle management (`servo_lifecycle.py`), and the main node implementation (`servo_pose_interface.py`). These components are decoupled from any specific task.
-- `scripts/` - Contains executable scripts and task-specific applications utilizing the `ServoClient` API (e.g., `aruco_control.py`, `lego1.py`, `keyboard_teleop.py`).
-- `tools/` - Contains various standalone utilities and plotting nodes used for debugging and validating the servo behavior (e.g., `test_pose.py`, `servo_plot.py`).
-
-## 5. Example Use Cases
-
-Move the arm to a specific absolute pose
-
-```python
-from geometry_msgs.msg import Pose
-
-# 1. ALWAYS ACTIVATE THE SERVO CONTROLLER FIRST!
-self.servo.set_state(True)
-
-# Create a standard Pose message (the API wrapper handles the Stamped headers)
-msg = Pose()
-
-# Object is at Z = 0.1m, but we want the gripper 10cm above it
-msg.position.x = object_x
-msg.position.y = object_y
-msg.position.z = object_z + 0.10  # Grasp offset!
-
-# Orientation pointing straight down at the object
-msg.orientation.x = 0.0
-msg.orientation.y = 1.0
-msg.orientation.z = 0.0
-msg.orientation.w = 0.0
-
-# Send the command via the API
-self.servo.move_to_pose(msg)
-
-# 2. ALWAYS DEACTIVATE THE SERVO CONTROLLER WHEN DONE!
-self.servo.set_state(False)
+self.servo.set_state(True)          # velocity controller on
+self.servo.move_to_pose(pose)       # geometry_msgs/Pose, returns when it is there
+self.servo.set_state(False)         # give the arm back to move_group
 ```
 
-Move the arm 10 cm in a given Cartesian direction:
+To follow a moving target, publish a `PoseStamped` to `/servo_pose_interface/target_pose` as often as you like.
+
+<details>
+<summary><b>Recipe: 10 cm down from here</b></summary>
+<br>
 
 ```python
-from geometry_msgs.msg import Pose
-import rclpy
-
-self.servo.set_state(True) # Activate servo
-
-# Get current pose from TF buffer
 t = self.tf_buffer.lookup_transform('base_link', 'right_arm_tool0', rclpy.time.Time())
-        
+
 pose = Pose()
-
-# Modify the translation component (e.g., move down 10cm)
 pose.position.x = t.transform.translation.x
-pose.position.y = t.transform.translation.y 
+pose.position.y = t.transform.translation.y
 pose.position.z = t.transform.translation.z - 0.10
-
-# Keep the current orientation
 pose.orientation = t.transform.rotation
 
-# Send the command via the API
 self.servo.move_to_pose(pose)
-
-self.servo.set_state(False) # Deactivate servo
 ```
 
-Rotate the arm around the Z-axis:
+</details>
+
+<details>
+<summary><b>Recipe: turn 15° around the tool</b></summary>
+<br>
 
 ```python
-from geometry_msgs.msg import Pose
 from scipy.spatial.transform import Rotation as R
-import rclpy
 
-self.servo.set_state(True) # Activate servo
-
-# Get current pose from TF buffer
 t = self.tf_buffer.lookup_transform('base_link', 'right_arm_tool0', rclpy.time.Time())
-        
-pose = Pose()
+q = t.transform.rotation
 
-# Keep the current translation component
+now = R.from_quat([q.x, q.y, q.z, q.w])
+turn = R.from_euler('z', 15, degrees=True)
+target = (now * turn).as_quat()     # turn * now would rotate around the world axis
+
+pose = Pose()
 pose.position.x = t.transform.translation.x
 pose.position.y = t.transform.translation.y
 pose.position.z = t.transform.translation.z
+pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w = target
 
-# Extract current quaternion
-current_quat = [
-    t.transform.rotation.x,
-    t.transform.rotation.y,
-    t.transform.rotation.z,
-    t.transform.rotation.w
-]
-
-r_current = R.from_quat(current_quat) 
-
-# Select the axis and the angle (e.g., 15 degrees around Z)
-r_offset = R.from_euler('z', 15, degrees=True)
-
-# Perform the rotation around the TOOL axis
-r_target = r_current * r_offset
-
-# Alternatively, you may rotate around the WORLD axis by swapping the order:
-# r_target = r_offset * r_current
-        
-new_quat = r_target.as_quat() # Returns [x, y, z, w]
-
-# Apply the new orientation
-pose.orientation.x = new_quat[0]
-pose.orientation.y = new_quat[1]
-pose.orientation.z = new_quat[2]
-pose.orientation.w = new_quat[3]
-
-# Send the command via the API
 self.servo.move_to_pose(pose)
+```
 
-self.servo.set_state(False) # Deactivate servo
-``` 
+</details>
+
+<details>
+<summary><b>What is where</b></summary>
+<br>
+
+| | |
+|---|---|
+| `robot40_servo/servo_pose_interface.py` | the control loop |
+| `robot40_servo/core_control.py` | `ServoClient` and `GripperClient` |
+| `robot40_servo/servo_lifecycle.py` | swaps the controllers |
+| `robot40_servo/singularity_guard.py` | slows down and detours near singularities (beta) |
+| `scripts/` | `lego1` (the video above), `aruco_control` (follow a marker), `keyboard_teleop` |
+| `tools/` | `servo_plot`, `rotation_plot` and small motion tests |
+
+</details>
+
+---
+
+<div align="center">
+
+**More of my work**<br>
+[drone-control](https://github.com/taliyuh/drone-control) · [semantic-grasp-sort](https://github.com/taliyuh/semantic-grasp-sort) · [tiago-collision-prediction](https://github.com/taliyuh/tiago-collision-prediction) · [swarm-herding-drone](https://github.com/taliyuh/swarm-herding-drone) · [lol-match-predictor](https://github.com/taliyuh/lol-match-predictor) · [ecg-signal-analyser](https://github.com/taliyuh/ecg-signal-analyser)
+
+</div>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 150" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="100 Hz pose controller on top of MoveIt Servo; 1 mm position tolerance, 0.005 rad in orientation; 1 call switches between planning and servoing, and back; 6 states including a halt when Servo reports a fault">
+<defs><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#a3acb9"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#4285ff"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e5484d"/></marker><marker id="n" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1fa27a"/></marker></defs>
+<rect width="1200" height="150" rx="16" fill="#12151b"/>
+<text x="150.0" y="70.0" font-size="40" fill="#f2f4f7" text-anchor="middle" font-weight="700" >100 Hz</text>
+<text x="150.0" y="100.0" font-size="16" fill="#a3acb9" text-anchor="middle" >pose controller on top</text>
+<text x="150.0" y="121.0" font-size="16" fill="#a3acb9" text-anchor="middle" >of MoveIt Servo</text>
+<text x="450.0" y="70.0" font-size="40" fill="#f2f4f7" text-anchor="middle" font-weight="700" >1 mm</text>
+<text x="450.0" y="100.0" font-size="16" fill="#a3acb9" text-anchor="middle" >position tolerance,</text>
+<text x="450.0" y="121.0" font-size="16" fill="#a3acb9" text-anchor="middle" >0.005 rad in orientation</text>
+<path d="M300 34V116" stroke="#3a424f" stroke-width="1.5"/>
+<text x="750.0" y="70.0" font-size="40" fill="#f2f4f7" text-anchor="middle" font-weight="700" >1 call</text>
+<text x="750.0" y="100.0" font-size="16" fill="#a3acb9" text-anchor="middle" >switches between planning</text>
+<text x="750.0" y="121.0" font-size="16" fill="#a3acb9" text-anchor="middle" >and servoing, and back</text>
+<path d="M600 34V116" stroke="#3a424f" stroke-width="1.5"/>
+<text x="1050.0" y="70.0" font-size="40" fill="#f2f4f7" text-anchor="middle" font-weight="700" >6 states</text>
+<text x="1050.0" y="100.0" font-size="16" fill="#a3acb9" text-anchor="middle" >including a halt when</text>
+<text x="1050.0" y="121.0" font-size="16" fill="#a3acb9" text-anchor="middle" >Servo reports a fault</text>
+<path d="M900 34V116" stroke="#3a424f" stroke-width="1.5"/>
+</svg>
