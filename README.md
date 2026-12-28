@@ -4,12 +4,21 @@
 
 **Give a robot arm a pose, and it goes there, correcting itself 100 times a second. Move the target, and it follows.**
 
-[![Middleware](https://img.shields.io/badge/ROS_2-package-22314E)](https://docs.ros.org/)
-[![Control](https://img.shields.io/badge/MoveIt-Servo-1F6FEB)](https://moveit.picknik.ai/main/doc/examples/realtime_servo/realtime_servo_tutorial.html)
-[![Robot](https://img.shields.io/badge/UR5-%2B_RG6-D9772B)](https://www.universal-robots.com/)
-[![Simulator](https://img.shields.io/badge/Gazebo-supported-8A63D2)](https://gazebosim.org/)
+[![ROS 2 package](https://img.shields.io/badge/ROS_2-package-56692c?style=flat-square&labelColor=1f2328)](https://docs.ros.org/)
+[![MoveIt Servo](https://img.shields.io/badge/MoveIt-Servo-56692c?style=flat-square&labelColor=1f2328)](https://moveit.picknik.ai/main/doc/examples/realtime_servo/realtime_servo_tutorial.html)
+[![UR5 + RG6](https://img.shields.io/badge/UR5-%2B_RG6-56692c?style=flat-square&labelColor=1f2328)](https://www.universal-robots.com/)
+[![Gazebo supported](https://img.shields.io/badge/Gazebo-supported-56692c?style=flat-square&labelColor=1f2328)](https://gazebosim.org/)
 
-<img src="docs/media/hero.webp" width="100%" alt="A UR5 arm picks up a LEGO brick and places it, while the matching steps of the script light up beside the video">
+[How it works](#how-it-works) · [One cycle](#one-cycle) · [States](#states) · [Limits](#limits) · [Quick start](#quick-start)
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.webp">
+  <img src="docs/media/hero-light.webp" width="100%" alt="A UR5 arm picks up a LEGO brick and places it, while a flowchart beside the video shows which step runs: move_group, Servo or the gripper">
+</picture>
+
+<div align="center">
 
 *A real UR5 runs [`scripts/lego1.py`](scripts/lego1.py). After the approach, every motion is just one target pose. Waits for the gripper are sped up.*
 
@@ -18,60 +27,56 @@
 MoveIt Servo takes **velocities**. Tasks think in **poses**. This package is the controller in between: it closes the loop on the
 measured pose, keeps the motion smooth, and stops when something is wrong.
 
-<img src="docs/media/numbers.svg" width="100%" alt="100 Hz pose controller on top of MoveIt Servo; 1 mm position tolerance, 0.005 rad in orientation; 1 call switches between planning and servoing, and back; 6 states including a halt when Servo reports a fault">
-
-<div align="center">
-
-[What it does](#what-it-does) · [How it works](#how-it-works) · [Safety](#how-it-stays-safe) · [Limits](#limits) · [Quick start](#quick-start)
-
-</div>
-
----
-
-## What it does
-
-<table>
-<tr>
-<td width="50%"><img src="docs/media/sync.webp" width="100%" alt="The arm moves in Gazebo while position and orientation errors fall to zero together"></td>
-<td width="50%"><img src="docs/media/live-plots.webp" width="100%" alt="The real arm moves next to a laptop with live plots of the pose error"></td>
-</tr>
-<tr>
-<td><b>Arrives in one piece</b><br>Position and orientation reach the target at the same moment, after about 4 s here.</td>
-<td><b>Shows what it is doing</b><br>Live plots of target, pose and error, on the real arm.</td>
-</tr>
-</table>
-
 ---
 
 ## How it works
 
-<img src="docs/media/how-it-works.svg" width="100%" alt="A target pose goes in. A controller at 100 hertz compares it with the current pose from TF, computes a twist, limits it and sends it to MoveIt Servo, which turns it into joint velocities for the UR5. The measured pose closes the loop.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/system-dark.svg">
+  <img src="docs/media/system-light.svg" width="100%" alt="Block diagram. Your node sends a goal to move_group, which plans one joint trajectory, or a target pose to servo_pose_interface. There the measured pose is subtracted, the error goes through a P or PID controller and speed and acceleration limits, and a twist goes to MoveIt Servo. A switch, set_state, decides which path drives the UR5. The measured pose from TF closes the loop.">
+</picture>
 
-### Who decides what
+The green part is this package. `move_group` handles the big, planned moves. Servo handles the small ones, where the target may still
+be moving. `set_state()` swaps the controllers between them.
 
-| Question | Answered by | Because |
-|---|---|---|
-| Where should the gripper be? | **your node** | a camera, a marker, a keyboard, a script |
-| How fast, in which direction? | **the pose controller** (P or PID) | it sees the error, 100 times a second |
-| How fast may that be? | the limits | 0.3 m/s and 1 rad/s, with smooth starts and stops |
-| Which joint velocities give that? | **MoveIt Servo** | it knows the arm's kinematics |
+### One cycle
 
-### Two ways to move, one arm
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/cycle-dark.svg">
+  <img src="docs/media/cycle-light.svg" width="100%" alt="One cycle of the control loop, every 10 ms: pose error, divergence check, P or PID, same arrival time, speed limit, singularity guard in beta, acceleration limit, then the twist is sent. It ends when the target is reached. It sends zero velocity and drops the target when the error keeps growing or Servo reports a singularity, a collision or a joint limit.">
+</picture>
 
-<img src="docs/media/handover.svg" width="100%" alt="move_group and Servo need different controllers. Calling set_state true deactivates the trajectory controller and activates the velocity controller; set_state false swaps them back.">
+### Position and rotation arrive together
 
-### How it stays safe
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/arrival-dark.webp">
+  <img src="docs/media/arrival-light.webp" width="100%" alt="The arm moves in Gazebo while a chart shows position and rotation error falling to zero together in 4 seconds">
+</picture>
 
-| If … | the robot … |
-|---|---|
-| the error grows for more than 20 cycles instead of shrinking | stops: something is pushing it, or a frame is wrong |
-| Servo reports a singularity, a collision or a joint limit | stops with an error state, and says so |
-| the target is lost for a moment | can be paused in place with `pause(True)` and resumed |
-| it halts | sends zero velocity several times, so one lost message does not matter |
+One move in Gazebo, 0.57 m and 0.50 rad. The curves are read from the recording of the package's own live plot.
+
+### States
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/states-dark.svg">
+  <img src="docs/media/states-light.svg" width="100%" alt="State machine: OFF, IDLE, MOVING, PAUSED, DETOUR and HALTED_ERROR, with the call or event that leads from one to the next">
+</picture>
+
+### On the real arm
+
+<img src="docs/media/live-plots.webp" width="100%" alt="The real arm moves next to a laptop with live plots of the pose error">
+
+`tools/servo_plot` and `tools/rotation_plot` show target, pose and error while the arm moves.
 
 ---
 
 ## Limits
+
+| | Position | Rotation |
+|---|---|---|
+| Tolerance | 1 mm | 0.005 rad |
+| Top speed | 0.3 m/s | 1 rad/s |
+| Acceleration | 1.5 m/s² | 1 rad/s² |
 
 - **Servo's collision checking is off** in this configuration. Plan the big moves with `move_group`, and servo close to the target.
 - **Avoiding singularities is in beta.** Stopping before them works; going around them is experimental.
@@ -167,6 +172,6 @@ self.servo.move_to_pose(pose)
 <div align="center">
 
 **More of my work**<br>
-[drone-control](https://github.com/taliyuh/drone-control) · [semantic-grasp-sort](https://github.com/taliyuh/semantic-grasp-sort) · [tiago-collision-prediction](https://github.com/taliyuh/tiago-collision-prediction) · [swarm-herding-drone](https://github.com/taliyuh/swarm-herding-drone) · [lol-match-predictor](https://github.com/taliyuh/lol-match-predictor) · [ecg-signal-analyser](https://github.com/taliyuh/ecg-signal-analyser)
+[drone-control](https://github.com/taliyuh/drone-control) · [precise-manipulation](https://github.com/taliyuh/precise-manipulation) · [semantic-grasp-sort](https://github.com/taliyuh/semantic-grasp-sort) · [tiago-collision-prediction](https://github.com/taliyuh/tiago-collision-prediction) · [swarm-herding-drone](https://github.com/taliyuh/swarm-herding-drone) · [lol-match-predictor](https://github.com/taliyuh/lol-match-predictor) · [ecg-signal-analyser](https://github.com/taliyuh/ecg-signal-analyser)
 
 </div>
