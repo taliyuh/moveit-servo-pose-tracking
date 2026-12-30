@@ -17,7 +17,7 @@ class ArucoControl(Node):
         self.cmd_topic = '/servo_node/delta_twist_cmds'
         self.camera_topic = '/azure_wrist/image_raw' # change if needed
         self.target_frame = 'right_arm_tool0'
-        self.deadzone = 4 # center tolerance 
+        self.deadzone = 4 # centre tolerance 
         self.speed_limit = 2.5
         self.kp = 0.01 # p controller is sufficient
 

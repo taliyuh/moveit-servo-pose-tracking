@@ -14,7 +14,7 @@ from tf2_ros import Buffer, TransformListener
 class ServoClient:
     def __init__(self, node, planning_frame="base_link", ee_link="right_arm_tool0"):
         """
-        Initializes the Servo API.
+        Initialises the Servo API.
         
         Args:
             node: The parent ROS 2 node (needed to create clients/publishers)

@@ -111,7 +111,7 @@ def pose_distance(pose1: Pose, pose2: Pose) -> tuple:
         
     Returns:
         tuple: (position_distance, orientation_distance)
-            - position_distance: Euclidean distance in meters
+            - position_distance: Euclidean distance in metres
             - orientation_distance: Angular distance in radians
     """
     # Position distance

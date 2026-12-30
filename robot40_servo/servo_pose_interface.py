@@ -150,7 +150,7 @@ class ServoPoseInterface(Node):
         # timer callback to apply static rotational offset between base_link and right_arm_base_link
         # cancels itself to save resources once the transform is successful
         if not self._wait_for_clock():
-            self.get_logger().info("Waiting for clock to stabilize...", throttle_duration_sec=5.0)
+            self.get_logger().info("Waiting for clock to stabilise...", throttle_duration_sec=5.0)
             return
 
         try:

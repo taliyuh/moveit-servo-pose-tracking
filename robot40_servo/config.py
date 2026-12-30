@@ -27,7 +27,7 @@ class ServoConfig:
     kd_angular: float
     
     # tolerances
-    pos_tol: float # meters
+    pos_tol: float # metres
     ori_tol: float # radians
     
     # velocity and acceleration limits

@@ -76,7 +76,7 @@ class ServoMoveToTargetNode(Node):
 
         self.servo_pub = self.create_publisher(PoseStamped, '/servo_pose_interface/target_pose', 10)
 
-        self.get_logger().info("Servo Movement Node initialized.")
+        self.get_logger().info("Servo Movement Node initialised.")
 
     def move_to_pose_movegroup(self, pose):
         """Standard MoveGroup motion for global planning to the approach pose."""
